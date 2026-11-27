@@ -10,8 +10,12 @@ Nesne Tabanlı Programlama (YMH 219) dersi uygulama ödevidir.
 
 ## 📸 Ekran Görüntüleri
 
-ekran1.png
-ekran2.png
+
+![Kayıt ekranı](ekran1.png)
+
+![İstatistik ekranı](ekran2.png)
+
+
 
 ---
 
