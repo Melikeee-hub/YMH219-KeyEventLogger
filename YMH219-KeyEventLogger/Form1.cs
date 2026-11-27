@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Text;
 using System.Windows.Forms;
 
 namespace YMH219_KeyEventLogger
@@ -33,6 +36,8 @@ namespace YMH219_KeyEventLogger
         private Button btnStart;
         private Button btnStop;
         private Button btnClear;
+        private Button btnSave;
+        private Button btnStats;
         private Label lblStatus;
         private Label lblCount;
         private ListBox lstLog;
@@ -61,10 +66,14 @@ namespace YMH219_KeyEventLogger
             btnStart = CreateButton("Başlat", 10, Color.SeaGreen);
             btnStop = CreateButton("Durdur", 120, Color.Firebrick);
             btnClear = CreateButton("Temizle", 230, Color.SteelBlue);
+            btnSave = CreateButton("Kaydet (.txt)", 340, Color.DarkSlateGray);
+            btnStats = CreateButton("İstatistik", 450, Color.DarkOrange);
 
             btnStart.Click += (s, e) => StartRecording();
             btnStop.Click += (s, e) => StopRecording();
             btnClear.Click += (s, e) => ClearLog();
+            btnSave.Click += (s, e) => SaveToFile();
+            btnStats.Click += (s, e) => ShowStats();
 
             // Kayıt durumu göstergesi
             lblStatus = new Label();
@@ -80,6 +89,8 @@ namespace YMH219_KeyEventLogger
             pnlTop.Controls.Add(btnStart);
             pnlTop.Controls.Add(btnStop);
             pnlTop.Controls.Add(btnClear);
+            pnlTop.Controls.Add(btnSave);
+            pnlTop.Controls.Add(btnStats);
             pnlTop.Controls.Add(lblStatus);
             pnlTop.Controls.Add(lblCount);
 
@@ -122,6 +133,78 @@ namespace YMH219_KeyEventLogger
             entries.Clear();
             lstLog.Items.Clear();
             UpdateStatus();
+            ActiveControl = null;
+        }
+
+        // YENİ: Kayıtları kullanıcının seçtiği .txt dosyasına yazar
+        private void SaveToFile()
+        {
+            if (entries.Count == 0)
+            {
+                MessageBox.Show("Kaydedilecek bir kayıt yok. Önce Başlat'a basıp tuşlara basın.",
+                    "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                ActiveControl = null;
+                return;
+            }
+
+            using (SaveFileDialog dialog = new SaveFileDialog())
+            {
+                dialog.Filter = "Metin dosyası (*.txt)|*.txt";
+                dialog.FileName = "keylog_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") + ".txt";
+
+                if (dialog.ShowDialog() == DialogResult.OK)
+                {
+                    try
+                    {
+                        List<string> lines = new List<string>();
+                        foreach (KeyLogEntry entry in entries)
+                        {
+                            lines.Add(entry.ToString());
+                        }
+                        File.WriteAllLines(dialog.FileName, lines, Encoding.UTF8);
+
+                        MessageBox.Show(entries.Count + " kayıt kaydedildi:\n" + dialog.FileName,
+                            "Başarılı", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    }
+                    catch (Exception ex)
+                    {
+                        // Dosya yazılamazsa uygulama kapanmaz, kullanıcı bilgilendirilir
+                        MessageBox.Show("Dosya kaydedilemedi:\n" + ex.Message,
+                            "Hata", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    }
+                }
+            }
+
+            ActiveControl = null;
+        }
+
+        // YENİ: Toplam tuş sayısı ve en sık kullanılan 5 tuş
+        private void ShowStats()
+        {
+            if (entries.Count == 0)
+            {
+                MessageBox.Show("İstatistik için kayıt yok.", "Bilgi",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                ActiveControl = null;
+                return;
+            }
+
+            var top = entries
+                .GroupBy(x => x.Key)
+                .OrderByDescending(g => g.Count())
+                .Take(5);
+
+            StringBuilder sb = new StringBuilder();
+            sb.AppendLine("Toplam tuş sayısı: " + entries.Count);
+            sb.AppendLine();
+            sb.AppendLine("En sık kullanılan tuşlar:");
+            foreach (var g in top)
+            {
+                sb.AppendLine(g.Key + " : " + g.Count() + " kez");
+            }
+
+            MessageBox.Show(sb.ToString(), "Tuş İstatistiği",
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
             ActiveControl = null;
         }
 
