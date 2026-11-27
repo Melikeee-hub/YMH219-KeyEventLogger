@@ -41,6 +41,7 @@ namespace YMH219_KeyEventLogger
         private Label lblStatus;
         private Label lblCount;
         private ListBox lstLog;
+        private TextBox txtInput;
 
         public Form1()
         {
@@ -56,6 +57,15 @@ namespace YMH219_KeyEventLogger
             lstLog.Dock = DockStyle.Fill;
             lstLog.Font = new Font("Consolas", 10);
             lstLog.TabStop = false;
+
+            // YENİ: Tuş denemesi için yazı kutusu
+            txtInput = new TextBox();
+            txtInput.Dock = DockStyle.Top;
+            txtInput.Multiline = true;
+            txtInput.Height = 80;
+            txtInput.Font = new Font("Segoe UI", 12);
+            txtInput.PlaceholderText = "Denemek için buraya yazın (kayıt açıkken tuşlar aşağıdaki listeye düşer)...";
+            txtInput.ScrollBars = ScrollBars.Vertical;
 
             // Üst panel
             pnlTop = new Panel();
@@ -94,8 +104,9 @@ namespace YMH219_KeyEventLogger
             pnlTop.Controls.Add(lblStatus);
             pnlTop.Controls.Add(lblCount);
 
-            // Önce Fill olan kontrol, sonra Top olan eklenir
+            // Önce Fill olan kontrol, sonra Top olanlar eklenir (en son eklenen en üstte durur)
             Controls.Add(lstLog);
+            Controls.Add(txtInput);
             Controls.Add(pnlTop);
 
             UpdateStatus();
@@ -118,22 +129,23 @@ namespace YMH219_KeyEventLogger
         {
             isRecording = true;
             UpdateStatus();
-            ActiveControl = null;   // odağı forma ver
+            ActiveControl = txtInput;   // odağı yazı kutusuna ver
         }
 
         private void StopRecording()
         {
             isRecording = false;
             UpdateStatus();
-            ActiveControl = null;
+            ActiveControl = txtInput;
         }
 
         private void ClearLog()
         {
             entries.Clear();
             lstLog.Items.Clear();
+            txtInput.Clear();
             UpdateStatus();
-            ActiveControl = null;
+            ActiveControl = txtInput;
         }
 
         // YENİ: Kayıtları kullanıcının seçtiği .txt dosyasına yazar
@@ -143,7 +155,7 @@ namespace YMH219_KeyEventLogger
             {
                 MessageBox.Show("Kaydedilecek bir kayıt yok. Önce Başlat'a basıp tuşlara basın.",
                     "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                ActiveControl = null;
+                ActiveControl = txtInput;
                 return;
             }
 
@@ -175,7 +187,7 @@ namespace YMH219_KeyEventLogger
                 }
             }
 
-            ActiveControl = null;
+            ActiveControl = txtInput;
         }
 
         // YENİ: Toplam tuş sayısı ve en sık kullanılan 5 tuş
@@ -185,7 +197,7 @@ namespace YMH219_KeyEventLogger
             {
                 MessageBox.Show("İstatistik için kayıt yok.", "Bilgi",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
-                ActiveControl = null;
+                ActiveControl = txtInput;
                 return;
             }
 
@@ -205,7 +217,7 @@ namespace YMH219_KeyEventLogger
 
             MessageBox.Show(sb.ToString(), "Tuş İstatistiği",
                 MessageBoxButtons.OK, MessageBoxIcon.Information);
-            ActiveControl = null;
+            ActiveControl = txtInput;
         }
 
         // Kayıt durumunu ve sayacı günceller
@@ -241,8 +253,6 @@ namespace YMH219_KeyEventLogger
             lstLog.TopIndex = lstLog.Items.Count - 1;   // en alta kaydır
             UpdateStatus();
 
-            e.Handled = true;
-            e.SuppressKeyPress = true;
         }
     }
 }
